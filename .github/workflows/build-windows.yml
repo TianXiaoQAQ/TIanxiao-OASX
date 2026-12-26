@@ -1,0 +1,90 @@
+name: Build Custom Windows OASX
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "master"
+    paths:
+      - "lib/**"
+      - ".github/workflows/build-windows.yml"
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.35.1"
+  DART_VERSION: "3.9.0"
+
+jobs:
+  build_windows:
+    name: Build Windows (Resource Tab)
+    runs-on: windows-2022
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+          pub-cache: true
+
+      - name: Install dependencies
+        shell: pwsh
+        run: flutter pub get
+
+      - name: Analyze modified files
+        shell: pwsh
+        run: |
+          flutter analyze --no-fatal-infos `
+            lib/api/api_client.dart `
+            lib/api/api_client_resources.dart `
+            lib/modules/home/controllers/dashboard_controller.dart `
+            lib/modules/home/widgets/workbench_sidebar_panel.dart `
+            lib/modules/home/widgets/active_config_panel.dart `
+            lib/modules/home/widgets/resources_panel.dart
+
+      - name: Build Windows release
+        shell: pwsh
+        run: flutter build windows --release --build-name "0.3.12" --build-number "1"
+
+      - name: Install UPX
+        shell: pwsh
+        run: choco install upx -y
+
+      - name: Compress Windows binaries
+        shell: pwsh
+        run: |
+          $releasePath = Join-Path $env:GITHUB_WORKSPACE 'build/windows/x64/runner/Release'
+          if (!(Test-Path $releasePath)) {
+            $releasePath = Join-Path $env:GITHUB_WORKSPACE 'build/windows/runner/Release'
+          }
+          Push-Location $releasePath
+          try {
+            Get-ChildItem -Filter *.exe | ForEach-Object { & upx --best --lzma $_.Name }
+            Get-ChildItem -Filter *.dll | ForEach-Object { & upx --best --lzma $_.Name }
+          } finally {
+            Pop-Location
+          }
+
+      - name: Package Windows build
+        shell: pwsh
+        run: |
+          $releasePath = Join-Path $env:GITHUB_WORKSPACE 'build/windows/x64/runner/Release'
+          if (!(Test-Path $releasePath)) {
+            $releasePath = Join-Path $env:GITHUB_WORKSPACE 'build/windows/runner/Release'
+          }
+          $zipPath = Join-Path $env:GITHUB_WORKSPACE 'oasx_v0.3.12_resources_windows.zip'
+          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+          Compress-Archive -Path (Join-Path $releasePath '*') -DestinationPath $zipPath
+          Get-Item $zipPath | Select-Object Name, Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oasx-windows-resources
+          path: oasx_v0.3.12_resources_windows.zip
+          retention-days: 7
