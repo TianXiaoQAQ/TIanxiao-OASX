@@ -27,6 +27,7 @@ part 'api_client_script.dart';
 part 'api_client_feedback.dart';
 part 'api_client_statistics.dart';
 part 'api_client_logs.dart';
+part 'api_client_resources.dart';
 
 class ApiResult<T> {
   ApiResult({this.data, this.error, this.code});
