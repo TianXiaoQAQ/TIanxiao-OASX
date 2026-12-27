@@ -83,6 +83,25 @@ extension ApiClientResourcesX on ApiClient {
     return _jsonMap(res.data);
   }
 
+  /// Probes whether MuMu emulator or Windows desktop game process is ready.
+  Future<Map<String, dynamic>?> getWorkbenchPazLiveStatus({
+    String serial = '',
+  }) async {
+    final trimmed = serial.trim();
+    final res = await request(
+      () => get(
+        '/workbench/paz-live/status',
+        queryParameters: trimmed.isEmpty ? null : {'serial': trimmed},
+        options: _noCacheOptions(),
+      ),
+      onError: (_, _) {},
+    );
+    if (!res.isSuccess || res.data is! Map) {
+      return null;
+    }
+    return _jsonMap(res.data);
+  }
+
   /// Triggers one read-only direct live read (MuMu / PC) on the backend.
   Future<Map<String, dynamic>> triggerWorkbenchLiveRead({
     required String config,

@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:intl/intl.dart';
 import 'package:oasx/api/api_client.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -12,52 +16,90 @@ class _ResourceMeta {
   final Color tint;
 }
 
-const List<_ResourceMeta> _kPrimaryResources = [
-  _ResourceMeta('jade', '勾玉', Icons.auto_awesome_rounded, Color(0xFF7B61FF)),
-  _ResourceMeta('coin', '金币', Icons.monetization_on_rounded, Color(0xFFD99000)),
-  _ResourceMeta('ap', '体力', Icons.bolt_rounded, Color(0xFF1F9D73)),
-  _ResourceMeta(
-    'mystery_amulet',
-    '神秘的符咒',
-    Icons.confirmation_number_rounded,
-    Color(0xFF2B6CB0),
-  ),
-  _ResourceMeta('honor', '荣誉', Icons.military_tech_rounded, Color(0xFF805AD5)),
-  _ResourceMeta(
-    'foolery_pass',
-    '百鬼夜行门票',
-    Icons.local_activity_rounded,
-    Color(0xFFC05621),
-  ),
-  _ResourceMeta('card_douyu_5', '5星斗鱼', Icons.water_drop_rounded, Color(0xFF0EA5E9)),
-  _ResourceMeta('card_douyu_6', '6星斗鱼', Icons.water_drop_rounded, Color(0xFF0284C7)),
-  _ResourceMeta('card_taigu_5', '5星太鼓', Icons.album_rounded, Color(0xFFF59E0B)),
-  _ResourceMeta('card_taigu_6', '6星太鼓', Icons.album_rounded, Color(0xFFD97706)),
-  _ResourceMeta(
-    'guild_medal',
-    '阴阳寮勋章',
-    Icons.workspace_premium_rounded,
-    Color(0xFFDD6B20),
-  ),
-  _ResourceMeta('black_daruma', '黑蛋', Icons.egg_rounded, Color(0xFF374151)),
-  _ResourceMeta(
-    'black_daruma_shard',
-    '黑蛋碎片',
-    Icons.grain_rounded,
-    Color(0xFF6B7280),
-  ),
-  _ResourceMeta('scroll_large', '大绘卷', Icons.menu_book_rounded, Color(0xFF9333EA)),
-  _ResourceMeta('scroll_medium', '中绘卷', Icons.auto_stories_rounded, Color(0xFF7C3AED)),
-  _ResourceMeta('scroll_small', '小绘卷', Icons.description_rounded, Color(0xFF6366F1)),
+class _ResourceGroup {
+  const _ResourceGroup(this.title, this.items);
+
+  final String title;
+  final List<_ResourceMeta> items;
+}
+
+const List<_ResourceGroup> _kPrimaryGroups = [
+  _ResourceGroup('基础资源', [
+    _ResourceMeta('jade', '勾玉', Icons.auto_awesome_rounded, Color(0xFF7B61FF)),
+    _ResourceMeta('coin', '金币', Icons.monetization_on_rounded, Color(0xFFD99000)),
+    _ResourceMeta('ap', '体力', Icons.bolt_rounded, Color(0xFF1F9D73)),
+    _ResourceMeta(
+      'mystery_amulet',
+      '神秘的符咒',
+      Icons.confirmation_number_rounded,
+      Color(0xFF2B6CB0),
+    ),
+    _ResourceMeta('honor', '荣誉', Icons.military_tech_rounded, Color(0xFF805AD5)),
+    _ResourceMeta(
+      'foolery_pass',
+      '百鬼夜行门票',
+      Icons.local_activity_rounded,
+      Color(0xFFC05621),
+    ),
+  ]),
+  _ResourceGroup('结界卡', [
+    _ResourceMeta('card_douyu_5', '5星斗鱼', Icons.water_drop_rounded, Color(0xFF0EA5E9)),
+    _ResourceMeta('card_douyu_6', '6星斗鱼', Icons.water_drop_rounded, Color(0xFF0284C7)),
+    _ResourceMeta('card_taigu_5', '5星太鼓', Icons.album_rounded, Color(0xFFF59E0B)),
+    _ResourceMeta('card_taigu_6', '6星太鼓', Icons.album_rounded, Color(0xFFD97706)),
+  ]),
+  _ResourceGroup('寮与黑蛋', [
+    _ResourceMeta(
+      'guild_medal',
+      '阴阳寮勋章',
+      Icons.workspace_premium_rounded,
+      Color(0xFFEA580C),
+    ),
+    _ResourceMeta('black_daruma', '黑蛋', Icons.egg_rounded, Color(0xFF374151)),
+    _ResourceMeta(
+      'black_daruma_shard',
+      '黑蛋碎片',
+      Icons.grain_rounded,
+      Color(0xFF6B7280),
+    ),
+  ]),
+  _ResourceGroup('绘卷', [
+    _ResourceMeta('scroll_large', '大绘卷', Icons.menu_book_rounded, Color(0xFF9333EA)),
+    _ResourceMeta('scroll_medium', '中绘卷', Icons.auto_stories_rounded, Color(0xFF7C3AED)),
+    _ResourceMeta('scroll_small', '小绘卷', Icons.description_rounded, Color(0xFF6366F1)),
+  ]),
 ];
+
+const List<_ResourceMeta> _kExtraResources = [
+  _ResourceMeta('skin_token', '皮肤券', Icons.style_rounded, Color(0xFFDB2777)),
+  _ResourceMeta('medal', '个人勋章', Icons.shield_rounded, Color(0xFFD97706)),
+  _ResourceMeta('realm_raid_pass', '突破券', Icons.flag_rounded, Color(0xFFDC2626)),
+  _ResourceMeta('contrib', '功勋', Icons.stars_rounded, Color(0xFFCA8A04)),
+  _ResourceMeta('auto_point', '樱饼', Icons.cookie_rounded, Color(0xFFEC4899)),
+  _ResourceMeta('scale', '御魂蛇皮', Icons.hexagon_rounded, Color(0xFF64748B)),
+  _ResourceMeta('reverse_scale', '金蛇皮', Icons.hexagon_rounded, Color(0xFFEAB308)),
+  _ResourceMeta('demon_soul', '逢魔之魂', Icons.local_fire_department_rounded, Color(0xFF9A3412)),
+  _ResourceMeta('broken_amulet', '破碎的符咒', Icons.receipt_long_rounded, Color(0xFF78716C)),
+  _ResourceMeta('challenge_pass', '挑战券', Icons.confirmation_num_rounded, Color(0xFF0D9488)),
+  _ResourceMeta('friendship', '友情点', Icons.favorite_rounded, Color(0xFFE11D48)),
+  _ResourceMeta('s_jade', '魂玉', Icons.diamond_rounded, Color(0xFF0284C7)),
+  _ResourceMeta('gold_ofuda', '金票', Icons.card_giftcard_rounded, Color(0xFFB45309)),
+];
+
+const List<int> _kAutoRefreshOptions = [0, 10, 30, 60];
+const String _kPrefAutoRefreshMinutes = 'resources_panel_auto_refresh_min';
+const String _kPrefExtrasExpanded = 'resources_panel_extras_expanded';
 
 const Color _kDeltaUpColor = Color(0xFF16A34A);
 const Color _kDeltaDownColor = Color(0xFFDC2626);
+const Color _kStatusReadyColor = Color(0xFF16A34A);
+const Color _kStatusOfflineColor = Color(0xFF9CA3AF);
+const Color _kStatusErrorColor = Color(0xFFDC2626);
 
 final NumberFormat _kIntFormat = NumberFormat('#,##0');
 
-/// Displays account resources, direct game-process refresh controls,
-/// yesterday delta arrows, and realm cards.
+/// Displays grouped account resources, live probe indicator, auto-refresh,
+/// yesterday delta arrows, collapsible extra currencies, and live realm cards.
 class ResourcesPanel extends StatefulWidget {
   const ResourcesPanel({super.key, required this.scriptName});
 
@@ -69,11 +111,22 @@ class ResourcesPanel extends StatefulWidget {
 
 class _ResourcesPanelState extends State<ResourcesPanel> {
   final ApiClient _api = ApiClient();
+  final GetStorage _storage = GetStorage();
 
   bool _loading = false;
   bool _reading = false;
   String? _statusMessage;
   bool _statusIsError = false;
+  Timer? _statusDismissTimer;
+
+  bool _probeLoading = false;
+  bool? _probeReady;
+  String _probeTooltip = '正在探测游戏直连状态…';
+
+  Timer? _autoRefreshTimer;
+  Timer? _countdownTimer;
+  int _autoRefreshMinutes = 0;
+  bool _extrasExpanded = false;
 
   String _serial = '';
   String _profile = '';
@@ -81,22 +134,137 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
   String _sourceLabel = '';
   String _deltaBaselineLabel = '';
 
-  List<_ResourceEntry> _entries = const [];
+  List<_ResourceGroupEntries> _groups = const [];
+  List<_ResourceEntry> _extraEntries = const [];
   Map<String, dynamic> _realmCards = const {};
 
   @override
   void initState() {
     super.initState();
+    _autoRefreshMinutes = _readSavedAutoRefresh();
+    _extrasExpanded = _storage.read(_kPrefExtrasExpanded) == true;
+    _restartAutoRefreshTimer();
     _loadData();
   }
 
   @override
   void didUpdateWidget(covariant ResourcesPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.scriptName != widget.scriptName) {
-      _statusMessage = null;
-      _statusIsError = false;
+    if (oldWidget.scriptName.trim() != widget.scriptName.trim()) {
+      _clearStatusBanner();
+      setState(() {
+        _serial = '';
+        _profile = '';
+        _capturedAt = '';
+        _sourceLabel = '';
+        _deltaBaselineLabel = '';
+        _groups = const [];
+        _extraEntries = const [];
+        _realmCards = const {};
+        _probeReady = null;
+        _probeTooltip = '正在探测游戏直连状态…';
+      });
+      _stopCountdownTimer();
       _loadData();
+    }
+  }
+
+  @override
+  void dispose() {
+    _statusDismissTimer?.cancel();
+    _autoRefreshTimer?.cancel();
+    _countdownTimer?.cancel();
+    super.dispose();
+  }
+
+  int _readSavedAutoRefresh() {
+    final raw = _storage.read(_kPrefAutoRefreshMinutes);
+    if (raw is int && _kAutoRefreshOptions.contains(raw)) {
+      return raw;
+    }
+    return 0;
+  }
+
+  void _setAutoRefreshMinutes(int minutes) {
+    if (_autoRefreshMinutes == minutes) {
+      return;
+    }
+    setState(() => _autoRefreshMinutes = minutes);
+    _storage.write(_kPrefAutoRefreshMinutes, minutes);
+    _restartAutoRefreshTimer();
+    if (minutes > 0) {
+      _showStatus('已开启每 $minutes 分钟自动读取');
+    } else {
+      _showStatus('已关闭自动读取');
+    }
+  }
+
+  void _restartAutoRefreshTimer() {
+    _autoRefreshTimer?.cancel();
+    _autoRefreshTimer = null;
+    if (_autoRefreshMinutes <= 0) {
+      return;
+    }
+    _autoRefreshTimer = Timer.periodic(
+      Duration(minutes: _autoRefreshMinutes),
+      (_) {
+        if (!mounted || _reading || _loading) {
+          return;
+        }
+        _runLiveRead(fromAutoTimer: true);
+      },
+    );
+  }
+
+  void _syncCountdownTimer() {
+    final hasActiveRealm = ['own', 'foster'].any((key) {
+      final row = _asMap(_realmCards[key]);
+      final endsAt = row['ends_at'];
+      return row['active'] == true && endsAt is num && endsAt > 0;
+    });
+    if (hasActiveRealm) {
+      _countdownTimer ??= Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted) {
+          setState(() {});
+        }
+      });
+    } else {
+      _stopCountdownTimer();
+    }
+  }
+
+  void _stopCountdownTimer() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+  }
+
+  void _showStatus(String message, {bool isError = false}) {
+    _statusDismissTimer?.cancel();
+    _statusDismissTimer = null;
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _statusMessage = message;
+      _statusIsError = isError;
+    });
+    if (!isError) {
+      _statusDismissTimer = Timer(const Duration(seconds: 4), () {
+        if (mounted && !_statusIsError && _statusMessage == message) {
+          setState(() => _statusMessage = null);
+        }
+      });
+    }
+  }
+
+  void _clearStatusBanner() {
+    _statusDismissTimer?.cancel();
+    _statusDismissTimer = null;
+    if (mounted) {
+      setState(() {
+        _statusMessage = null;
+        _statusIsError = false;
+      });
     }
   }
 
@@ -106,24 +274,17 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
       setState(() => _loading = true);
     }
     try {
-      final results = await Future.wait<dynamic>([
-        _api.getWorkbenchAssetsLive(config),
-        _api.getWorkbenchOverview(config: config),
-      ]);
-      final liveResp = results[0] as Map<String, dynamic>?;
-      final overview = results[1] as Map<String, dynamic>?;
+      final liveResp = await _api.getWorkbenchAssetsLive(config);
       if (!mounted || widget.scriptName.trim() != config) {
         return;
       }
-      _applyData(liveResp, overview);
+      _applyData(liveResp);
+      _probeLiveStatus(serial: _serial);
     } catch (e) {
-      if (!mounted) {
+      if (!mounted || widget.scriptName.trim() != config) {
         return;
       }
-      setState(() {
-        _statusMessage = '读取资源失败：$e';
-        _statusIsError = true;
-      });
+      _showStatus('读取资源失败：$e', isError: true);
     } finally {
       if (mounted && !silent) {
         setState(() => _loading = false);
@@ -131,23 +292,95 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
     }
   }
 
-  void _applyData(
-    Map<String, dynamic>? liveResp,
-    Map<String, dynamic>? overview,
-  ) {
+  Future<void> _probeLiveStatus({String serial = ''}) async {
+    if (_probeLoading) {
+      return;
+    }
+    final config = widget.scriptName.trim();
+    setState(() => _probeLoading = true);
+    try {
+      final status = await _api.getWorkbenchPazLiveStatus(serial: serial);
+      if (!mounted || widget.scriptName.trim() != config) {
+        return;
+      }
+      if (status == null) {
+        setState(() {
+          _probeReady = false;
+          _probeTooltip = '后端状态探测接口不可用，请确认 OAS 后端已重启到最新版本';
+        });
+        return;
+      }
+      final mumu = _asMap(status['mumu']);
+      final desktop = _asMap(status['desktop']);
+      final hasFrida = status['frida_installed'] == true;
+      final recommended = _nonEmpty(status['recommended_target']) ?? '';
+      final mumuAvailable = mumu['available'] == true;
+      final mumuGame = mumu['game_running'] == true;
+      final mumuFrida =
+          mumu['frida_running'] == true || mumu['frida_binary'] == true;
+      final mumuReady = mumuAvailable && mumuGame && mumuFrida;
+      final desktopProcs = desktop['processes'] is List
+          ? (desktop['processes'] as List).length
+          : 0;
+      final desktopReady = desktop['available'] == true || desktopProcs > 0;
+      final ready = hasFrida && (recommended.isNotEmpty || mumuReady || desktopReady);
+
+      final details = <String>[
+        if (!hasFrida) '缺少 Frida 运行环境（无法直连）',
+      ];
+      if (mumu.isNotEmpty) {
+        final s = _nonEmpty(mumu['serial']) ?? 'MuMu';
+        final String mumuText;
+        if (!mumuAvailable) {
+          mumuText = _nonEmpty(mumu['error']) ?? '未连接';
+        } else if (!mumuGame) {
+          mumuText = '已连接，但游戏未运行';
+        } else if (!mumuFrida) {
+          mumuText = '游戏运行中，但未检测到 frida-server';
+        } else {
+          mumuText = '可直连';
+        }
+        details.add('模拟器($s)：$mumuText');
+      }
+      if (desktop.isNotEmpty) {
+        details.add(
+          '桌面端：${desktopReady ? "可直连（$desktopProcs 个进程）" : "未检测到游戏进程"}',
+        );
+      }
+      setState(() {
+        _probeReady = ready;
+        _probeTooltip = details.isEmpty
+            ? (ready ? '直连通道已就绪' : '未检测到可直连的游戏进程')
+            : details.join('\n');
+      });
+    } catch (e) {
+      if (!mounted || widget.scriptName.trim() != config) {
+        return;
+      }
+      setState(() {
+        _probeReady = false;
+        _probeTooltip = '直连状态探测失败：$e';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _probeLoading = false);
+      }
+    }
+  }
+
+  void _applyData(Map<String, dynamic>? liveResp) {
     final state = _asMap(liveResp?['state']);
     final live = _asMap(liveResp?['live']);
     final stateItems = _asMap(state['items']);
     final liveAssets = _asMap(live['assets']);
     final liveCurrencies = _asMap(live['currencies']);
-    final overviewAssets = _asMap(overview?['assets']);
-    final overviewCurrencies = _asMap(overviewAssets['currencies']);
+    final extraCurrencies = _asMap(liveResp?['extra_currencies']);
+    final metaExtras = _asMap(_asMap(state['meta'])['extras']);
 
     final yesterdayDelta = _pickNonEmptyMap([
       _asMap(liveResp?['yesterday_delta']),
       _asMap(state['yesterday_delta']),
       _asMap(live['yesterday_delta']),
-      _asMap(overviewAssets['yesterday_delta']),
     ]);
     final deltaMap = _asMap(yesterdayDelta['deltas']);
     final baselineDate = _nonEmpty(yesterdayDelta['baseline_date']) ?? '';
@@ -165,18 +398,11 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
         _nonEmpty(liveResp?['serial_for_config']) ??
         _nonEmpty(state['serial']) ??
         _nonEmpty(live['serial']) ??
-        _nonEmpty(overviewAssets['asset_serial']) ??
         '';
     final profile =
-        _nonEmpty(state['profile']) ??
-        _nonEmpty(live['profile']) ??
-        _nonEmpty(_asMap(overview?['profile'])['name']) ??
-        '';
+        _nonEmpty(state['profile']) ?? _nonEmpty(live['profile']) ?? '';
     final capturedAt =
-        _nonEmpty(state['captured_at']) ??
-        _nonEmpty(live['captured_at']) ??
-        _nonEmpty(overviewAssets['currencies_at']) ??
-        '';
+        _nonEmpty(state['captured_at']) ?? _nonEmpty(live['captured_at']) ?? '';
 
     int? resolveDelta(String key, Map<String, dynamic> item) {
       final direct = _toInt(item['delta_yesterday']);
@@ -193,85 +419,102 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
       return null;
     }
 
-    final entries = <_ResourceEntry>[];
-
-    void addIfPresent(
-      _ResourceMeta meta, {
-      required dynamic value,
-      int? deltaYesterday,
-    }) {
-      if (value == null) {
-        return;
-      }
-      final displayValue =
-          value is num ? _kIntFormat.format(value) : value.toString();
-      entries.add(
-        _ResourceEntry(
-          meta: meta,
-          displayValue: displayValue,
-          deltaYesterday: deltaYesterday,
-        ),
-      );
-    }
-
-    for (final meta in _kPrimaryResources) {
+    _ResourceEntry? buildPrimaryEntry(_ResourceMeta meta) {
       final item = _asMap(stateItems[meta.key]);
       final deltaVal = resolveDelta(meta.key, item);
+      dynamic rawVal;
       if (item.isNotEmpty && item['value'] != null) {
-        addIfPresent(
-          meta,
-          value: item['value'],
-          deltaYesterday: deltaVal,
-        );
-        continue;
+        rawVal = item['value'];
+      } else if (liveCurrencies[meta.key] != null) {
+        rawVal = liveCurrencies[meta.key];
+      } else if (meta.key == 'mystery_amulet' && liveAssets['ofuda'] != null) {
+        rawVal = liveAssets['ofuda'];
+      } else {
+        rawVal = liveAssets[meta.key];
       }
-      if (overviewCurrencies.containsKey(meta.key) &&
-          overviewCurrencies[meta.key] != null) {
-        addIfPresent(
-          meta,
-          value: overviewCurrencies[meta.key],
-          deltaYesterday: deltaVal,
-        );
-        continue;
+      if (rawVal == null) {
+        return null;
       }
-      if (meta.key == 'ap' && overviewCurrencies['action_point'] != null) {
-        addIfPresent(
-          meta,
-          value: overviewCurrencies['action_point'],
-          deltaYesterday: deltaVal,
-        );
-        continue;
-      }
-      if (liveCurrencies[meta.key] != null) {
-        addIfPresent(
-          meta,
-          value: liveCurrencies[meta.key],
-          deltaYesterday: deltaVal,
-        );
-        continue;
-      }
-      if (meta.key == 'mystery_amulet' && liveAssets['ofuda'] != null) {
-        addIfPresent(
-          meta,
-          value: liveAssets['ofuda'],
-          deltaYesterday: deltaVal,
-        );
-        continue;
-      }
-      addIfPresent(
-        meta,
-        value: liveAssets[meta.key],
+      final numeric = _toInt(rawVal);
+      return _ResourceEntry(
+        meta: meta,
+        numericValue: numeric,
+        displayValue:
+            numeric != null ? _formatCompact(numeric) : rawVal.toString(),
+        exactValue:
+            numeric != null ? _kIntFormat.format(numeric) : rawVal.toString(),
         deltaYesterday: deltaVal,
       );
     }
 
+    final groups = <_ResourceGroupEntries>[];
+    var totalPrimary = 0;
+    for (final group in _kPrimaryGroups) {
+      final entries = <_ResourceEntry>[];
+      for (final meta in group.items) {
+        final entry = buildPrimaryEntry(meta);
+        if (entry != null) {
+          entries.add(entry);
+        }
+      }
+      if (entries.isNotEmpty) {
+        totalPrimary += entries.length;
+        groups.add(_ResourceGroupEntries(group.title, entries));
+      }
+    }
+
+    final extraEntries = <_ResourceEntry>[];
+    final seenExtra = <String>{};
+    for (final meta in _kExtraResources) {
+      final val = extraCurrencies[meta.key] ??
+          metaExtras[meta.key] ??
+          liveCurrencies[meta.key];
+      if (val == null) {
+        continue;
+      }
+      final numeric = _toInt(val);
+      if (numeric == null) {
+        continue;
+      }
+      seenExtra.add(meta.key);
+      extraEntries.add(
+        _ResourceEntry(
+          meta: meta,
+          numericValue: numeric,
+          displayValue: _formatCompact(numeric),
+          exactValue: _kIntFormat.format(numeric),
+          deltaYesterday: _toInt(deltaMap[meta.key]),
+        ),
+      );
+    }
+    for (final entry in extraCurrencies.entries) {
+      if (seenExtra.contains(entry.key)) {
+        continue;
+      }
+      final numeric = _toInt(entry.value);
+      if (numeric == null) {
+        continue;
+      }
+      extraEntries.add(
+        _ResourceEntry(
+          meta: _ResourceMeta(
+            entry.key,
+            entry.key,
+            Icons.inventory_2_rounded,
+            const Color(0xFF64748B),
+          ),
+          numericValue: numeric,
+          displayValue: _formatCompact(numeric),
+          exactValue: _kIntFormat.format(numeric),
+          deltaYesterday: _toInt(deltaMap[entry.key]),
+        ),
+      );
+    }
+
     final rawSrc =
-        _nonEmpty(overviewAssets['currencies_source']) ??
-        _nonEmpty(state['last_source']) ??
-        _nonEmpty(live['source']) ??
-        '';
+        _nonEmpty(state['last_source']) ?? _nonEmpty(live['source']) ?? '';
     final String sourceLabel;
-    if (entries.isEmpty) {
+    if (totalPrimary == 0 && extraEntries.isEmpty) {
       sourceLabel = '暂无数据';
     } else if (rawSrc == 'paz-live') {
       sourceLabel = '直连实时';
@@ -281,25 +524,30 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
       sourceLabel = '已读取';
     }
 
+    final realmCards = _asMap(liveResp?['realm_cards']);
     setState(() {
       _serial = serial;
       _profile = profile;
       _capturedAt = capturedAt;
       _sourceLabel = sourceLabel;
       _deltaBaselineLabel = deltaBaselineLabel;
-      _entries = entries;
-      _realmCards = _asMap(overviewAssets['realm_cards']);
+      _groups = groups;
+      _extraEntries = extraEntries;
+      _realmCards = realmCards;
     });
+    _syncCountdownTimer();
   }
 
-  Future<void> _runLiveRead() async {
+  Future<void> _runLiveRead({bool fromAutoTimer = false}) async {
     if (_reading) {
       return;
     }
     final config = widget.scriptName.trim();
+    _statusDismissTimer?.cancel();
     setState(() {
       _reading = true;
-      _statusMessage = '正在直连游戏进程读取资源，请稍候…';
+      _statusMessage =
+          fromAutoTimer ? '自动定时直连读取中…' : '正在直连游戏进程读取资源，请稍候…';
       _statusIsError = false;
     });
     try {
@@ -307,26 +555,24 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
         config: config,
         serial: _serial,
       );
-      if (!mounted) {
+      if (!mounted || widget.scriptName.trim() != config) {
         return;
       }
       final ok = res['ok'] == true;
       final err = _nonEmpty(res['error']);
-      setState(() {
-        _statusMessage = ok
-            ? '直连读取完成（${_formatShortTime(_nonEmpty(res['captured_at']) ?? '')}）'
-            : (err ?? '直连读取未完成');
-        _statusIsError = !ok;
-      });
+      if (ok) {
+        _showStatus(
+          '${fromAutoTimer ? "自动读取完成" : "直连读取完成"}（${_formatShortTime(_nonEmpty(res['captured_at']) ?? '')}）',
+        );
+      } else {
+        _showStatus(err ?? '直连读取未完成', isError: true);
+      }
       await _loadData(silent: true);
     } catch (e) {
-      if (!mounted) {
+      if (!mounted || widget.scriptName.trim() != config) {
         return;
       }
-      setState(() {
-        _statusMessage = '直连读取请求失败：$e';
-        _statusIsError = true;
-      });
+      _showStatus('直连读取请求失败：$e', isError: true);
     } finally {
       if (mounted) {
         setState(() => _reading = false);
@@ -334,14 +580,33 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
     }
   }
 
+  Future<void> _copySummary() async {
+    final buf = StringBuffer();
+    final titleParts = <String>[
+      if (_profile.isNotEmpty) _profile,
+      if (widget.scriptName.trim().isNotEmpty) widget.scriptName.trim(),
+      if (_capturedAt.isNotEmpty) _formatShortTime(_capturedAt),
+    ];
+    buf.writeln('【阴阳师资源摘要】${titleParts.join(' · ')}');
+    for (final group in _groups) {
+      buf.writeln('\n${group.title}：');
+      for (final item in group.entries) {
+        final d = item.deltaYesterday;
+        final deltaText = d == null || d == 0
+            ? ''
+            : '（${_deltaBaselineLabel.isNotEmpty ? _deltaBaselineLabel : '较昨日'} ${d > 0 ? '↑' : '↓'}${_kIntFormat.format(d.abs())}）';
+        buf.writeln('- ${item.meta.label}：${item.exactValue}$deltaText');
+      }
+    }
+    await Clipboard.setData(ClipboardData(text: buf.toString().trim()));
+    _showStatus('已复制资源摘要到剪贴板');
+  }
+
   Future<void> _openWebWorkbench() async {
     final uri = _api.buildWorkbenchUiUri(fragment: 'asset-sec');
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched && mounted) {
-      setState(() {
-        _statusMessage = '无法打开浏览器，请手动访问 $uri';
-        _statusIsError = true;
-      });
+      _showStatus('无法打开浏览器，请手动访问 $uri', isError: true);
     }
   }
 
@@ -349,6 +614,10 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final hasAnyData = _groups.isNotEmpty ||
+        _extraEntries.isNotEmpty ||
+        _realmCards['own'] is Map ||
+        _realmCards['foster'] is Map;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -357,26 +626,49 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
         if (_statusMessage != null && _statusMessage!.isNotEmpty) ...[
           const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.only(left: 10, right: 4, top: 4, bottom: 4),
             decoration: BoxDecoration(
               color: _statusIsError
-                  ? colorScheme.errorContainer.withValues(alpha: 0.6)
+                  ? colorScheme.errorContainer.withValues(alpha: 0.65)
                   : colorScheme.primaryContainer.withValues(alpha: 0.45),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Text(
-              _statusMessage!,
-              style: textTheme.bodySmall?.copyWith(
-                color: _statusIsError
-                    ? colorScheme.onErrorContainer
-                    : colorScheme.onPrimaryContainer,
-              ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Text(
+                      _statusMessage!,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: _statusIsError
+                            ? colorScheme.onErrorContainer
+                            : colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: '关闭提示',
+                  onPressed: _clearStatusBanner,
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: 15,
+                    color: _statusIsError
+                        ? colorScheme.onErrorContainer
+                        : colorScheme.onPrimaryContainer,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
         const SizedBox(height: 10),
         Expanded(
-          child: _loading && _entries.isEmpty
+          child: _loading && !hasAnyData
               ? const Center(
                   child: SizedBox(
                     width: 24,
@@ -384,7 +676,7 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
                     child: CircularProgressIndicator(strokeWidth: 2.4),
                   ),
                 )
-              : _entries.isEmpty && _realmCards.isEmpty
+              : !hasAnyData
               ? _buildEmptyState(colorScheme, textTheme)
               : _buildContent(colorScheme, textTheme),
         ),
@@ -392,22 +684,71 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
     );
   }
 
+  Widget _buildStatusDot(ColorScheme colorScheme) {
+    final color = switch (_probeReady) {
+      true => _kStatusReadyColor,
+      false => _kStatusOfflineColor,
+      null => _probeLoading ? colorScheme.primary : _kStatusOfflineColor,
+    };
+    final effectiveColor =
+        _probeTooltip.contains('失败') ? _kStatusErrorColor : color;
+    return Tooltip(
+      message: _probeTooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: _probeLoading ? null : () => _probeLiveStatus(serial: _serial),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: _probeLoading
+              ? SizedBox(
+                  width: 9,
+                  height: 9,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.6,
+                    color: colorScheme.primary,
+                  ),
+                )
+              : Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    color: effectiveColor,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      if (_probeReady == true)
+                        BoxShadow(
+                          color: _kStatusReadyColor.withValues(alpha: 0.45),
+                          blurRadius: 4,
+                        ),
+                    ],
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildToolbar(ColorScheme colorScheme, TextTheme textTheme) {
+    final hasAnyData = _groups.isNotEmpty || _extraEntries.isNotEmpty;
     final subtitleParts = <String>[
       if (widget.scriptName.trim().isNotEmpty) widget.scriptName.trim(),
       if (_profile.isNotEmpty) _profile,
       if (_serial.isNotEmpty) _serial,
     ];
     final timeLineParts = <String>[
-      if (_capturedAt.isNotEmpty) '更新于 ${_capturedAt.replaceFirst('T', ' ')}',
-      if (_deltaBaselineLabel.isNotEmpty) '$_deltaBaselineLabel增减'
-      else if (_entries.isNotEmpty) '今日首记（明日显示昨日增减）',
+      if (_capturedAt.isNotEmpty) '更新于 ${_formatShortTime(_capturedAt)}',
+      if (_deltaBaselineLabel.isNotEmpty)
+        '$_deltaBaselineLabel增减'
+      else if (hasAnyData)
+        '今日首记',
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
+            _buildStatusDot(colorScheme),
+            const SizedBox(width: 4),
             Expanded(
               child: Text(
                 subtitleParts.isEmpty ? '资源面板' : subtitleParts.join(' · '),
@@ -422,7 +763,7 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: _entries.isEmpty
+                color: !hasAnyData
                     ? colorScheme.surfaceContainerHighest
                     : colorScheme.secondaryContainer,
                 borderRadius: BorderRadius.circular(999),
@@ -430,7 +771,7 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
               child: Text(
                 _sourceLabel.isEmpty ? '待读取' : _sourceLabel,
                 style: textTheme.labelSmall?.copyWith(
-                  color: _entries.isEmpty
+                  color: !hasAnyData
                       ? colorScheme.onSurfaceVariant
                       : colorScheme.onSecondaryContainer,
                 ),
@@ -439,13 +780,10 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
           ],
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        Row(
           children: [
             FilledButton.tonalIcon(
-              onPressed: _reading ? null : _runLiveRead,
+              onPressed: _reading ? null : () => _runLiveRead(),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 visualDensity: VisualDensity.compact,
@@ -459,35 +797,101 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
                   : const Icon(Icons.bolt_rounded, size: 16),
               label: const Text('直连读取'),
             ),
-            OutlinedButton.icon(
+            const SizedBox(width: 6),
+            const Spacer(),
+            IconButton(
+              tooltip: '刷新快照与状态',
               onPressed: _loading ? null : () => _loadData(),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                visualDensity: VisualDensity.compact,
-              ),
-              icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: const Text('刷新'),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
             ),
-            OutlinedButton.icon(
+            IconButton(
+              tooltip: '复制资源摘要',
+              onPressed: _groups.isEmpty ? null : _copySummary,
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.copy_rounded, size: 17),
+            ),
+            IconButton(
+              tooltip: '打开网页工作台/导入快照',
               onPressed: _openWebWorkbench,
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                visualDensity: VisualDensity.compact,
-              ),
-              icon: const Icon(Icons.open_in_new_rounded, size: 16),
-              label: const Text('工作台/导入'),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.open_in_new_rounded, size: 17),
             ),
           ],
         ),
-        if (timeLineParts.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            timeLineParts.join(' · '),
-            style: textTheme.labelSmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
+        const SizedBox(height: 2),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                timeLineParts.isEmpty ? '待采集资源快照' : timeLineParts.join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelSmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 6),
+            PopupMenuButton<int>(
+              tooltip: '定时自动直连读取',
+              initialValue: _autoRefreshMinutes,
+              onSelected: _setAutoRefreshMinutes,
+              itemBuilder: (context) => _kAutoRefreshOptions
+                  .map(
+                    (min) => PopupMenuItem<int>(
+                      value: min,
+                      child: Row(
+                        children: [
+                          Icon(
+                            min == _autoRefreshMinutes
+                                ? Icons.check_rounded
+                                : Icons.schedule_rounded,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(min == 0 ? '关闭自动读取' : '每 $min 分钟'),
+                        ],
+                      ),
+                    ),
+                  )
+                  .toList(growable: false),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: _autoRefreshMinutes > 0
+                      ? colorScheme.primaryContainer.withValues(alpha: 0.6)
+                      : colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.timer_outlined,
+                      size: 12,
+                      color: _autoRefreshMinutes > 0
+                          ? colorScheme.onPrimaryContainer
+                          : colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      _autoRefreshMinutes == 0
+                          ? '手动'
+                          : '自动 ${_autoRefreshMinutes}m',
+                      style: textTheme.labelSmall?.copyWith(
+                        fontSize: 10.5,
+                        color: _autoRefreshMinutes > 0
+                            ? colorScheme.onPrimaryContainer
+                            : colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -512,7 +916,7 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
             ),
             const SizedBox(height: 6),
             Text(
-              '打开游戏（MuMu 模拟器或 PC 桌面端）进入庭院后点击上方「直连读取」，\n或点「工作台/导入」上传离线快照 JSON。',
+              '打开游戏（MuMu 模拟器或 PC 桌面端）进入庭院后点击上方「直连读取」，\n或点右上角打开工作台导入离线快照。',
               style: textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -529,43 +933,22 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_entries.isNotEmpty) ...[
+          for (var i = 0; i < _groups.length; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
             _buildSectionTitle(
-              _deltaBaselineLabel.isNotEmpty
-                  ? '货币与资源（$_deltaBaselineLabel）'
-                  : '货币与资源',
+              _groups[i].title,
               textTheme,
               colorScheme,
+              trailing: i == 0 && _deltaBaselineLabel.isNotEmpty
+                  ? _deltaBaselineLabel
+                  : null,
             ),
             const SizedBox(height: 6),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final columns = constraints.maxWidth >= 240 ? 2 : 1;
-                const spacing = 8.0;
-                final itemWidth =
-                    (constraints.maxWidth - spacing * (columns - 1)) / columns;
-                return Wrap(
-                  spacing: spacing,
-                  runSpacing: spacing,
-                  children: _entries
-                      .map(
-                        (entry) => SizedBox(
-                          width: itemWidth,
-                          child: _buildResourceCard(
-                            entry,
-                            colorScheme,
-                            textTheme,
-                          ),
-                        ),
-                      )
-                      .toList(growable: false),
-                );
-              },
-            ),
+            _buildCardGrid(_groups[i].entries, colorScheme, textTheme),
           ],
           if (_realmCards['own'] is Map || _realmCards['foster'] is Map) ...[
             const SizedBox(height: 14),
-            _buildSectionTitle('结界卡', textTheme, colorScheme),
+            _buildSectionTitle('结界卡倒计时', textTheme, colorScheme),
             const SizedBox(height: 6),
             if (_realmCards['own'] is Map)
               _buildRealmCard(
@@ -584,23 +967,101 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
               ),
             ],
           ],
+          if (_extraEntries.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () {
+                final next = !_extrasExpanded;
+                setState(() => _extrasExpanded = next);
+                _storage.write(_kPrefExtrasExpanded, next);
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                child: Row(
+                  children: [
+                    Text(
+                      '更多资源（${_extraEntries.length} 项）',
+                      style: textTheme.labelLarge?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Spacer(),
+                    Icon(
+                      _extrasExpanded
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
+                      size: 18,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_extrasExpanded) ...[
+              const SizedBox(height: 6),
+              _buildCardGrid(_extraEntries, colorScheme, textTheme),
+            ],
+          ],
           const SizedBox(height: 8),
         ],
       ),
     );
   }
 
+  Widget _buildCardGrid(
+    List<_ResourceEntry> entries,
+    ColorScheme colorScheme,
+    TextTheme textTheme,
+  ) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 240 ? 2 : 1;
+        const spacing = 8.0;
+        final itemWidth =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: entries
+              .map(
+                (entry) => SizedBox(
+                  width: itemWidth,
+                  child: _buildResourceCard(entry, colorScheme, textTheme),
+                ),
+              )
+              .toList(growable: false),
+        );
+      },
+    );
+  }
+
   Widget _buildSectionTitle(
     String title,
     TextTheme textTheme,
-    ColorScheme colorScheme,
-  ) {
-    return Text(
-      title,
-      style: textTheme.labelLarge?.copyWith(
-        color: colorScheme.onSurfaceVariant,
-        fontWeight: FontWeight.w600,
-      ),
+    ColorScheme colorScheme, {
+    String? trailing,
+  }) {
+    return Row(
+      children: [
+        Text(
+          title,
+          style: textTheme.labelLarge?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (trailing != null && trailing.isNotEmpty) ...[
+          const Spacer(),
+          Text(
+            trailing,
+            style: textTheme.labelSmall?.copyWith(
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -616,14 +1077,14 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
       return Text(
         '0',
         style: textTheme.labelSmall?.copyWith(
-          color: colorScheme.onSurfaceVariant,
+          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
           fontSize: 11,
         ),
       );
     }
     final isUp = delta > 0;
     final color = isUp ? _kDeltaUpColor : _kDeltaDownColor;
-    final formatted = _kIntFormat.format(delta.abs());
+    final formatted = _formatCompact(delta.abs());
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -654,68 +1115,85 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
     ColorScheme colorScheme,
     TextTheme textTheme,
   ) {
+    final isZero = entry.numericValue == 0;
     final iconUrl = _api.workbenchIconUrl(entry.meta.key);
     final deltaWidget =
         _buildDeltaWidget(entry.deltaYesterday, colorScheme, textTheme);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
-      ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: SizedBox(
-              width: 28,
-              height: 28,
-              child: Image.network(
-                iconUrl,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => Container(
-                  color: entry.meta.tint.withValues(alpha: 0.14),
-                  child: Icon(
-                    entry.meta.fallbackIcon,
-                    size: 16,
-                    color: entry.meta.tint,
+    final tooltipLines = <String>[
+      '${entry.meta.label}：${entry.exactValue}',
+      if (entry.deltaYesterday != null && entry.deltaYesterday != 0)
+        '${_deltaBaselineLabel.isNotEmpty ? _deltaBaselineLabel : '较昨日'}：${entry.deltaYesterday! > 0 ? '+' : '-'}${_kIntFormat.format(entry.deltaYesterday!.abs())}',
+    ];
+
+    return Tooltip(
+      message: tooltipLines.join('\n'),
+      waitDuration: const Duration(milliseconds: 350),
+      child: Opacity(
+        opacity: isZero ? 0.58 : 1.0,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+            ),
+          ),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: Image.network(
+                    iconUrl,
+                    fit: BoxFit.contain,
+                    gaplessPlayback: true,
+                    cacheWidth: 56,
+                    cacheHeight: 56,
+                    errorBuilder: (_, _, _) => Container(
+                      color: entry.meta.tint.withValues(alpha: 0.14),
+                      child: Icon(
+                        entry.meta.fallbackIcon,
+                        size: 16,
+                        color: entry.meta.tint,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  entry.meta.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.meta.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      entry.displayValue,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (deltaWidget != null) ...[
+                      const SizedBox(height: 1),
+                      deltaWidget,
+                    ],
+                  ],
                 ),
-                Text(
-                  entry.displayValue,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (deltaWidget != null) ...[
-                  const SizedBox(height: 1),
-                  deltaWidget,
-                ],
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -786,6 +1264,27 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
     );
   }
 
+  String _formatCompact(int value) {
+    final abs = value.abs();
+    final sign = value < 0 ? '-' : '';
+    if (abs >= 100000000) {
+      final v = abs / 100000000.0;
+      return '$sign${_trimDecimal(v.toStringAsFixed(v >= 10 ? 1 : 2))}亿';
+    }
+    if (abs >= 100000) {
+      final v = abs / 10000.0;
+      return '$sign${_trimDecimal(v.toStringAsFixed(v >= 1000 ? 0 : 1))}万';
+    }
+    return _kIntFormat.format(value);
+  }
+
+  String _trimDecimal(String raw) {
+    if (!raw.contains('.')) {
+      return raw;
+    }
+    return raw.replaceAll(RegExp(r'\.?0+$'), '');
+  }
+
   Map<String, dynamic> _asMap(dynamic value) {
     if (value is Map<String, dynamic>) {
       return value;
@@ -831,14 +1330,25 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
   }
 }
 
+class _ResourceGroupEntries {
+  const _ResourceGroupEntries(this.title, this.entries);
+
+  final String title;
+  final List<_ResourceEntry> entries;
+}
+
 class _ResourceEntry {
   const _ResourceEntry({
     required this.meta,
     required this.displayValue,
+    required this.exactValue,
+    this.numericValue,
     this.deltaYesterday,
   });
 
   final _ResourceMeta meta;
   final String displayValue;
+  final String exactValue;
+  final int? numericValue;
   final int? deltaYesterday;
 }

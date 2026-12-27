@@ -7,8 +7,11 @@ import 'package:oasx/modules/home/widgets/resources_panel.dart';
 import 'package:oasx/modules/home/widgets/statistics_panel.dart';
 import 'package:oasx/translation/i18n_content.dart';
 
-/// Hosts the desktop right sidebar for statistics and logs.
-class WorkbenchSidebarPanel extends StatelessWidget {
+/// Hosts the desktop right sidebar for statistics, logs, and resources.
+///
+/// Tabs are created lazily on first visit and kept alive via [IndexedStack]
+/// so switching tabs avoids redundant reloads and preserves scroll position.
+class WorkbenchSidebarPanel extends StatefulWidget {
   /// Creates the right workbench sidebar.
   const WorkbenchSidebarPanel({
     super.key,
@@ -23,17 +26,27 @@ class WorkbenchSidebarPanel extends StatelessWidget {
   final String scriptName;
 
   @override
+  State<WorkbenchSidebarPanel> createState() => _WorkbenchSidebarPanelState();
+}
+
+class _WorkbenchSidebarPanelState extends State<WorkbenchSidebarPanel> {
+  final Set<HomeWorkbenchTab> _visitedTabs = <HomeWorkbenchTab>{};
+
+  @override
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Obx(() {
-          final tabs = controller.workbenchSidebarTabsFor(
+          final tabs = widget.controller.workbenchSidebarTabsFor(
             HomeWorkbenchLayoutMode.threePane,
           );
-          final currentTab = controller.displayedWorkbenchSidebarTabFor(
+          final currentTab = widget.controller.displayedWorkbenchSidebarTabFor(
             HomeWorkbenchLayoutMode.threePane,
           );
+          _visitedTabs.add(currentTab);
+          final currentIndex = tabs.indexOf(currentTab);
+
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -46,28 +59,42 @@ class WorkbenchSidebarPanel extends StatelessWidget {
                         label: Text(_tabLabel(tab)),
                         showCheckmark: false,
                         selected: currentTab == tab,
-                        onSelected: (_) =>
-                            controller.setActiveWorkbenchSidebarTabValue(tab),
+                        onSelected: (_) => widget.controller
+                            .setActiveWorkbenchSidebarTabValue(tab),
                       ),
                     )
                     .toList(),
               ),
               const SizedBox(height: 12),
               Expanded(
-                child: switch (currentTab) {
-                  HomeWorkbenchTab.stats => const ScriptStatisticsPanel(),
-                  HomeWorkbenchTab.logs =>
-                    LogCenterPanel(scriptName: scriptName),
-                  HomeWorkbenchTab.resources =>
-                    ResourcesPanel(scriptName: scriptName),
-                  _ => const SizedBox.shrink(),
-                },
+                child: currentIndex < 0
+                    ? const SizedBox.shrink()
+                    : IndexedStack(
+                        index: currentIndex,
+                        children: tabs
+                            .map(
+                              (tab) => _visitedTabs.contains(tab)
+                                  ? _buildTabBody(tab)
+                                  : const SizedBox.shrink(),
+                            )
+                            .toList(growable: false),
+                      ),
               ),
             ],
           );
         }),
       ),
     );
+  }
+
+  Widget _buildTabBody(HomeWorkbenchTab tab) {
+    return switch (tab) {
+      HomeWorkbenchTab.stats => const ScriptStatisticsPanel(),
+      HomeWorkbenchTab.logs => LogCenterPanel(scriptName: widget.scriptName),
+      HomeWorkbenchTab.resources =>
+        ResourcesPanel(scriptName: widget.scriptName),
+      _ => const SizedBox.shrink(),
+    };
   }
 
   /// Resolves a localized label for one sidebar tab.
