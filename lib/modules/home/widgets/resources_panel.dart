@@ -57,7 +57,7 @@ const Color _kDeltaDownColor = Color(0xFFDC2626);
 final NumberFormat _kIntFormat = NumberFormat('#,##0');
 
 /// Displays account resources, direct game-process refresh controls,
-/// yesterday delta arrows, realm cards, and soul statistics.
+/// yesterday delta arrows, and realm cards.
 class ResourcesPanel extends StatefulWidget {
   const ResourcesPanel({super.key, required this.scriptName});
 
@@ -83,7 +83,6 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
 
   List<_ResourceEntry> _entries = const [];
   Map<String, dynamic> _realmCards = const {};
-  Map<String, dynamic> _soulAssets = const {};
 
   @override
   void initState() {
@@ -290,9 +289,6 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
       _deltaBaselineLabel = deltaBaselineLabel;
       _entries = entries;
       _realmCards = _asMap(overviewAssets['realm_cards']);
-      _soulAssets = overviewAssets['total'] != null
-          ? overviewAssets
-          : const <String, dynamic>{};
     });
   }
 
@@ -380,7 +376,7 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
         ],
         const SizedBox(height: 10),
         Expanded(
-          child: _loading && _entries.isEmpty && _soulAssets.isEmpty
+          child: _loading && _entries.isEmpty
               ? const Center(
                   child: SizedBox(
                     width: 24,
@@ -388,7 +384,7 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
                     child: CircularProgressIndicator(strokeWidth: 2.4),
                   ),
                 )
-              : _entries.isEmpty && _soulAssets.isEmpty && _realmCards.isEmpty
+              : _entries.isEmpty && _realmCards.isEmpty
               ? _buildEmptyState(colorScheme, textTheme)
               : _buildContent(colorScheme, textTheme),
         ),
@@ -588,12 +584,6 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
               ),
             ],
           ],
-          if (_soulAssets.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            _buildSectionTitle('御魂统计', textTheme, colorScheme),
-            const SizedBox(height: 6),
-            _buildSoulStatsCard(colorScheme, textTheme),
-          ],
           const SizedBox(height: 8),
         ],
       ),
@@ -791,91 +781,6 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSoulStatsCard(ColorScheme colorScheme, TextTheme textTheme) {
-    final total = _soulAssets['total'] ?? 0;
-    final maturity = _nonEmpty(_soulAssets['maturity']) ?? '—';
-    final bySet = _asMap(_soulAssets['by_set']);
-    final bySlot = _asMap(_soulAssets['by_slot']);
-    final slotValues = List<int>.generate(6, (idx) {
-      final key = '${idx + 1}';
-      final raw = bySlot[key] ?? bySlot[idx + 1] ?? 0;
-      return raw is num ? raw.toInt() : int.tryParse('$raw') ?? 0;
-    });
-    final maxSlot = slotValues.fold<int>(1, (a, b) => a > b ? a : b);
-
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                '总数 $total',
-                style: textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                '套装 ${bySet.length} · 练度 $maturity',
-                style: textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ...List<Widget>.generate(6, (idx) {
-            final count = slotValues[idx];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 44,
-                    child: Text(
-                      '${idx + 1} 号位',
-                      style: textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(
-                        value: (count / maxSlot).clamp(0.0, 1.0),
-                        minHeight: 6,
-                        backgroundColor: colorScheme.surfaceContainerHighest,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 34,
-                    child: Text(
-                      '$count',
-                      textAlign: TextAlign.right,
-                      style: textTheme.labelSmall,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
         ],
       ),
     );
