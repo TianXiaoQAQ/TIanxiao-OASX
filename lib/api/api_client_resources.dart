@@ -14,6 +14,7 @@ extension ApiClientResourcesX on ApiClient {
             'icon',
             key,
           ],
+          queryParameters: const {'v': '2'},
         )
         .toString();
   }

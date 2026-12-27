@@ -17,14 +17,21 @@ class _ResourceMeta {
 }
 
 class _ResourceGroup {
-  const _ResourceGroup(this.title, this.items);
+  const _ResourceGroup(
+    this.id,
+    this.title,
+    this.items, {
+    this.collapsible = false,
+  });
 
+  final String id;
   final String title;
   final List<_ResourceMeta> items;
+  final bool collapsible;
 }
 
 const List<_ResourceGroup> _kPrimaryGroups = [
-  _ResourceGroup('基础资源', [
+  _ResourceGroup('basic', '基础资源', [
     _ResourceMeta('jade', '勾玉', Icons.auto_awesome_rounded, Color(0xFF7B61FF)),
     _ResourceMeta('coin', '金币', Icons.monetization_on_rounded, Color(0xFFD99000)),
     _ResourceMeta('ap', '体力', Icons.bolt_rounded, Color(0xFF1F9D73)),
@@ -41,37 +48,53 @@ const List<_ResourceGroup> _kPrimaryGroups = [
       Icons.local_activity_rounded,
       Color(0xFFC05621),
     ),
-  ]),
-  _ResourceGroup('结界卡', [
-    _ResourceMeta('card_douyu_5', '5星斗鱼', Icons.water_drop_rounded, Color(0xFF0EA5E9)),
-    _ResourceMeta('card_douyu_6', '6星斗鱼', Icons.water_drop_rounded, Color(0xFF0284C7)),
-    _ResourceMeta('card_taigu_5', '5星太鼓', Icons.album_rounded, Color(0xFFF59E0B)),
-    _ResourceMeta('card_taigu_6', '6星太鼓', Icons.album_rounded, Color(0xFFD97706)),
-  ]),
-  _ResourceGroup('寮与黑蛋', [
     _ResourceMeta(
       'guild_medal',
       '阴阳寮勋章',
       Icons.workspace_premium_rounded,
       Color(0xFFEA580C),
     ),
-    _ResourceMeta('black_daruma', '黑蛋', Icons.egg_rounded, Color(0xFF374151)),
-    _ResourceMeta(
-      'black_daruma_shard',
-      '黑蛋碎片',
-      Icons.grain_rounded,
-      Color(0xFF6B7280),
-    ),
   ]),
-  _ResourceGroup('绘卷', [
-    _ResourceMeta('scroll_large', '大绘卷', Icons.menu_book_rounded, Color(0xFF9333EA)),
-    _ResourceMeta('scroll_medium', '中绘卷', Icons.auto_stories_rounded, Color(0xFF7C3AED)),
-    _ResourceMeta('scroll_small', '小绘卷', Icons.description_rounded, Color(0xFF6366F1)),
-  ]),
+  _ResourceGroup(
+    'cards',
+    '结界卡',
+    [
+      _ResourceMeta('card_douyu_5', '5星斗鱼', Icons.water_drop_rounded, Color(0xFF0EA5E9)),
+      _ResourceMeta('card_douyu_6', '6星斗鱼', Icons.water_drop_rounded, Color(0xFF0284C7)),
+      _ResourceMeta('card_taigu_5', '5星太鼓', Icons.album_rounded, Color(0xFFF59E0B)),
+      _ResourceMeta('card_taigu_6', '6星太鼓', Icons.album_rounded, Color(0xFFD97706)),
+    ],
+    collapsible: true,
+  ),
+  _ResourceGroup(
+    'daruma',
+    '黑蛋',
+    [
+      _ResourceMeta('black_daruma', '黑蛋', Icons.egg_rounded, Color(0xFF374151)),
+      _ResourceMeta(
+        'black_daruma_shard',
+        '黑蛋碎片',
+        Icons.grain_rounded,
+        Color(0xFF6B7280),
+      ),
+    ],
+    collapsible: true,
+  ),
+  _ResourceGroup(
+    'scrolls',
+    '绘卷',
+    [
+      _ResourceMeta('scroll_large', '大绘卷', Icons.menu_book_rounded, Color(0xFF9333EA)),
+      _ResourceMeta('scroll_medium', '中绘卷', Icons.auto_stories_rounded, Color(0xFF7C3AED)),
+      _ResourceMeta('scroll_small', '小绘卷', Icons.description_rounded, Color(0xFF6366F1)),
+    ],
+    collapsible: true,
+  ),
 ];
 
 const List<_ResourceMeta> _kExtraResources = [
   _ResourceMeta('skin_token', '皮肤券', Icons.style_rounded, Color(0xFFDB2777)),
+  _ResourceMeta('sp_skin_token', 'SP皮肤券', Icons.style_rounded, Color(0xFF9333EA)),
   _ResourceMeta('medal', '个人勋章', Icons.shield_rounded, Color(0xFFD97706)),
   _ResourceMeta('realm_raid_pass', '突破券', Icons.flag_rounded, Color(0xFFDC2626)),
   _ResourceMeta('contrib', '功勋', Icons.stars_rounded, Color(0xFFCA8A04)),
@@ -80,15 +103,19 @@ const List<_ResourceMeta> _kExtraResources = [
   _ResourceMeta('reverse_scale', '金蛇皮', Icons.hexagon_rounded, Color(0xFFEAB308)),
   _ResourceMeta('demon_soul', '逢魔之魂', Icons.local_fire_department_rounded, Color(0xFF9A3412)),
   _ResourceMeta('broken_amulet', '破碎的符咒', Icons.receipt_long_rounded, Color(0xFF78716C)),
+  _ResourceMeta('ar_amulet', '现世符咒', Icons.confirmation_number_rounded, Color(0xFF7C3AED)),
   _ResourceMeta('challenge_pass', '挑战券', Icons.confirmation_num_rounded, Color(0xFF0D9488)),
+  _ResourceMeta('totem_pass', '御灵境之钥', Icons.vpn_key_rounded, Color(0xFF0284C7)),
   _ResourceMeta('friendship', '友情点', Icons.favorite_rounded, Color(0xFFE11D48)),
   _ResourceMeta('s_jade', '魂玉', Icons.diamond_rounded, Color(0xFF0284C7)),
-  _ResourceMeta('gold_ofuda', '金票', Icons.card_giftcard_rounded, Color(0xFFB45309)),
+  _ResourceMeta('ofuda', '御札', Icons.description_rounded, Color(0xFF3B82F6)),
+  _ResourceMeta('gold_ofuda', '金御札', Icons.card_giftcard_rounded, Color(0xFFB45309)),
 ];
 
 const List<int> _kAutoRefreshOptions = [0, 10, 30, 60];
 const String _kPrefAutoRefreshMinutes = 'resources_panel_auto_refresh_min';
 const String _kPrefExtrasExpanded = 'resources_panel_extras_expanded';
+const String _kPrefGroupExpandedPrefix = 'resources_panel_group_expanded_';
 
 const Color _kDeltaUpColor = Color(0xFF16A34A);
 const Color _kDeltaDownColor = Color(0xFFDC2626);
@@ -127,6 +154,7 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
   Timer? _countdownTimer;
   int _autoRefreshMinutes = 0;
   bool _extrasExpanded = false;
+  final Map<String, bool> _groupExpanded = <String, bool>{};
 
   String _serial = '';
   String _profile = '';
@@ -143,6 +171,12 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
     super.initState();
     _autoRefreshMinutes = _readSavedAutoRefresh();
     _extrasExpanded = _storage.read(_kPrefExtrasExpanded) == true;
+    for (final group in _kPrimaryGroups) {
+      if (group.collapsible) {
+        final saved = _storage.read('$_kPrefGroupExpandedPrefix${group.id}');
+        _groupExpanded[group.id] = saved == true;
+      }
+    }
     _restartAutoRefreshTimer();
     _loadData();
   }
@@ -459,7 +493,14 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
       }
       if (entries.isNotEmpty) {
         totalPrimary += entries.length;
-        groups.add(_ResourceGroupEntries(group.title, entries));
+        groups.add(
+          _ResourceGroupEntries(
+            group.id,
+            group.title,
+            entries,
+            collapsible: group.collapsible,
+          ),
+        );
       }
     }
 
@@ -928,23 +969,49 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
     );
   }
 
+  String _groupSummary(_ResourceGroupEntries group) {
+    final values = <String, int>{
+      for (final e in group.entries) e.meta.key: e.numericValue ?? 0,
+    };
+    return switch (group.id) {
+      'cards' => '共 ${group.entries.fold<int>(0, (s, e) => s + (e.numericValue ?? 0))} 张',
+      'daruma' =>
+        '整 ${values['black_daruma'] ?? 0} · 碎 ${values['black_daruma_shard'] ?? 0}',
+      'scrolls' =>
+        '${values['scroll_large'] ?? 0} / ${values['scroll_medium'] ?? 0} / ${values['scroll_small'] ?? 0}',
+      _ => '${group.entries.length} 项',
+    };
+  }
+
   Widget _buildContent(ColorScheme colorScheme, TextTheme textTheme) {
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < _groups.length; i++) ...[
-            if (i > 0) const SizedBox(height: 12),
-            _buildSectionTitle(
-              _groups[i].title,
-              textTheme,
-              colorScheme,
-              trailing: i == 0 && _deltaBaselineLabel.isNotEmpty
-                  ? _deltaBaselineLabel
-                  : null,
-            ),
-            const SizedBox(height: 6),
-            _buildCardGrid(_groups[i].entries, colorScheme, textTheme),
+            if (i > 0) SizedBox(height: _groups[i].collapsible ? 10 : 12),
+            if (_groups[i].collapsible) ...[
+              _buildCollapsibleGroupHeader(
+                _groups[i],
+                colorScheme,
+                textTheme,
+              ),
+              if (_groupExpanded[_groups[i].id] == true) ...[
+                const SizedBox(height: 6),
+                _buildCardGrid(_groups[i].entries, colorScheme, textTheme),
+              ],
+            ] else ...[
+              _buildSectionTitle(
+                _groups[i].title,
+                textTheme,
+                colorScheme,
+                trailing: i == 0 && _deltaBaselineLabel.isNotEmpty
+                    ? _deltaBaselineLabel
+                    : null,
+              ),
+              const SizedBox(height: 6),
+              _buildCardGrid(_groups[i].entries, colorScheme, textTheme),
+            ],
           ],
           if (_realmCards['own'] is Map || _realmCards['foster'] is Map) ...[
             const SizedBox(height: 14),
@@ -1006,6 +1073,59 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
           ],
           const SizedBox(height: 8),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCollapsibleGroupHeader(
+    _ResourceGroupEntries group,
+    ColorScheme colorScheme,
+    TextTheme textTheme,
+  ) {
+    final expanded = _groupExpanded[group.id] == true;
+    final summary = _groupSummary(group);
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () {
+        final next = !expanded;
+        setState(() => _groupExpanded[group.id] = next);
+        _storage.write('$_kPrefGroupExpandedPrefix${group.id}', next);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+          ),
+        ),
+        child: Row(
+          children: [
+            Text(
+              group.title,
+              style: textTheme.labelLarge?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              summary,
+              style: textTheme.labelSmall?.copyWith(
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              expanded
+                  ? Icons.expand_less_rounded
+                  : Icons.expand_more_rounded,
+              size: 18,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1331,10 +1451,17 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
 }
 
 class _ResourceGroupEntries {
-  const _ResourceGroupEntries(this.title, this.entries);
+  const _ResourceGroupEntries(
+    this.id,
+    this.title,
+    this.entries, {
+    this.collapsible = false,
+  });
 
+  final String id;
   final String title;
   final List<_ResourceEntry> entries;
+  final bool collapsible;
 }
 
 class _ResourceEntry {
