@@ -31,7 +31,7 @@ extension ApiClientResourcesX on ApiClient {
     );
   }
 
-  /// Loads available Workbench configs and latest live OCR snapshot.
+  /// Loads available Workbench configs and latest live snapshot.
   Future<Map<String, dynamic>> getWorkbenchAssetsConfigs() async {
     final res = await request(
       () => get(
@@ -45,7 +45,7 @@ extension ApiClientResourcesX on ApiClient {
     return _jsonMap(res.data);
   }
 
-  /// Loads stored asset snapshot + live OCR fallback for one config.
+  /// Loads stored asset snapshot + yesterday delta for one config.
   /// Returns null when the backend has no snapshot yet (e.g. HTTP 404).
   Future<Map<String, dynamic>?> getWorkbenchAssetsLive(String config) async {
     final normalized = config.trim();
@@ -66,7 +66,7 @@ extension ApiClientResourcesX on ApiClient {
     return _jsonMap(res.data);
   }
 
-  /// Loads Workbench overview (soul counts, slot distribution, realm cards).
+  /// Loads Workbench overview (soul counts, slot distribution, realm cards, deltas).
   Future<Map<String, dynamic>?> getWorkbenchOverview({String config = ''}) async {
     final normalized = config.trim();
     final res = await request(
@@ -83,23 +83,27 @@ extension ApiClientResourcesX on ApiClient {
     return _jsonMap(res.data);
   }
 
-  /// Triggers one read-only courtyard/shop OCR scan on the backend.
-  Future<Map<String, dynamic>> triggerWorkbenchOcrRead({
+  /// Triggers one read-only direct live read (MuMu / PC) on the backend.
+  Future<Map<String, dynamic>> triggerWorkbenchLiveRead({
     required String config,
     String? serial,
+    String target = 'auto',
   }) async {
-    final body = <String, dynamic>{'config': config.trim()};
+    final body = <String, dynamic>{
+      'config': config.trim(),
+      'target': target,
+    };
     final trimmedSerial = serial?.trim() ?? '';
     if (trimmedSerial.isNotEmpty) {
       body['serial'] = trimmedSerial;
     }
     final res = await request(
       () => post(
-        '/workbench/assets/ocr-read',
+        '/workbench/paz-live/read',
         data: body,
         options: _noCacheOptions().copyWith(
           sendTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(seconds: 90),
+          receiveTimeout: const Duration(seconds: 65),
         ),
       ),
       onError: (_, _) {},
@@ -110,7 +114,7 @@ extension ApiClientResourcesX on ApiClient {
     return <String, dynamic>{
       'ok': false,
       'status': 'error',
-      'error': res.error ?? 'OCR request failed',
+      'error': res.error ?? '直连读取请求失败',
     };
   }
 }
