@@ -24,18 +24,21 @@ const List<_ResourceMeta> _kPrimaryResources = [
     Color(0xFF2B6CB0),
   ),
   _ResourceMeta('skin_token', '皮肤券', Icons.checkroom_rounded, Color(0xFFC0568A)),
-  _ResourceMeta('gold_ofuda', '金符咒', Icons.layers_rounded, Color(0xFFB7791F)),
+  _ResourceMeta('gold_ofuda', '金御札', Icons.layers_rounded, Color(0xFFB7791F)),
   _ResourceMeta('honor', '荣誉', Icons.military_tech_rounded, Color(0xFF805AD5)),
   _ResourceMeta('medal', '勋章', Icons.workspace_premium_rounded, Color(0xFFDD6B20)),
-  _ResourceMeta('contrib', '贡献', Icons.volunteer_activism_rounded, Color(0xFF319795)),
-  _ResourceMeta('scale', '千纸鹤·白', Icons.eco_rounded, Color(0xFF4A5568)),
-  _ResourceMeta('demon_soul', '妖怪之魂', Icons.local_fire_department_rounded, Color(0xFFE53E3E)),
+  _ResourceMeta('contrib', '功勋', Icons.volunteer_activism_rounded, Color(0xFF319795)),
+  _ResourceMeta('scale', '紫蛇皮', Icons.eco_rounded, Color(0xFF4A5568)),
+  _ResourceMeta('demon_soul', '逢魔之魂', Icons.local_fire_department_rounded, Color(0xFFE53E3E)),
 ];
+
+const Color _kDeltaUpColor = Color(0xFF16A34A);
+const Color _kDeltaDownColor = Color(0xFFDC2626);
 
 final NumberFormat _kIntFormat = NumberFormat('#,##0');
 
-/// Displays account resources, OCR refresh controls, realm cards,
-/// and imported soul statistics inside the OASX workbench sidebar.
+/// Displays account resources, direct game-process refresh controls,
+/// yesterday delta arrows, realm cards, and soul statistics.
 class ResourcesPanel extends StatefulWidget {
   const ResourcesPanel({super.key, required this.scriptName});
 
@@ -49,7 +52,7 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
   final ApiClient _api = ApiClient();
 
   bool _loading = false;
-  bool _ocrRunning = false;
+  bool _reading = false;
   String? _statusMessage;
   bool _statusIsError = false;
 
@@ -57,6 +60,7 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
   String _profile = '';
   String _capturedAt = '';
   String _sourceLabel = '';
+  String _deltaBaselineLabel = '';
 
   List<_ResourceEntry> _entries = const [];
   Map<String, dynamic> _realmCards = const {};
@@ -117,8 +121,27 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
     final live = _asMap(liveResp?['live']);
     final stateItems = _asMap(state['items']);
     final liveAssets = _asMap(live['assets']);
+    final liveCurrencies = _asMap(live['currencies']);
     final overviewAssets = _asMap(overview?['assets']);
     final overviewCurrencies = _asMap(overviewAssets['currencies']);
+
+    final yesterdayDelta = _pickNonEmptyMap([
+      _asMap(liveResp?['yesterday_delta']),
+      _asMap(state['yesterday_delta']),
+      _asMap(live['yesterday_delta']),
+      _asMap(overviewAssets['yesterday_delta']),
+    ]);
+    final deltaMap = _asMap(yesterdayDelta['deltas']);
+    final baselineDate = _nonEmpty(yesterdayDelta['baseline_date']) ?? '';
+    final isYesterday = yesterdayDelta['is_yesterday'] == true;
+    final String deltaBaselineLabel;
+    if (baselineDate.isNotEmpty) {
+      final shortDate =
+          baselineDate.length >= 10 ? baselineDate.substring(5, 10) : baselineDate;
+      deltaBaselineLabel = isYesterday ? '较昨日' : '较 $shortDate';
+    } else {
+      deltaBaselineLabel = '';
+    }
 
     final serial =
         _nonEmpty(liveResp?['serial_for_config']) ??
@@ -137,87 +160,93 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
         _nonEmpty(overviewAssets['currencies_at']) ??
         '';
 
+    int? resolveDelta(String key, Map<String, dynamic> item) {
+      final direct = _toInt(item['delta_yesterday']);
+      if (direct != null) {
+        return direct;
+      }
+      final fromMap = _toInt(deltaMap[key]);
+      if (fromMap != null) {
+        return fromMap;
+      }
+      if (key == 'ap') {
+        return _toInt(deltaMap['action_point']);
+      }
+      return null;
+    }
+
     final entries = <_ResourceEntry>[];
-    final seen = <String>{};
 
     void addIfPresent(
       _ResourceMeta meta, {
       required dynamic value,
-      bool approx = false,
-      String? text,
-      String? updatedAt,
+      int? deltaYesterday,
     }) {
-      if (value == null && (text == null || text.isEmpty)) {
+      if (value == null) {
         return;
       }
-      seen.add(meta.key);
-      final displayValue = approx && text != null && text.isNotEmpty
-          ? text
-          : (value is num ? _kIntFormat.format(value) : value.toString());
+      final displayValue =
+          value is num ? _kIntFormat.format(value) : value.toString();
       entries.add(
         _ResourceEntry(
           meta: meta,
           displayValue: displayValue,
-          approx: approx,
-          updatedAt: updatedAt,
+          deltaYesterday: deltaYesterday,
         ),
       );
     }
 
     for (final meta in _kPrimaryResources) {
       final item = _asMap(stateItems[meta.key]);
+      final deltaVal = resolveDelta(meta.key, item);
       if (item.isNotEmpty && item['value'] != null) {
-        final precision = (item['precision'] ?? '').toString();
         addIfPresent(
           meta,
           value: item['value'],
-          approx: precision == 'approx',
-          text: _nonEmpty(item['text']),
-          updatedAt: _nonEmpty(item['last_ok_at']),
+          deltaYesterday: deltaVal,
         );
         continue;
       }
       if (overviewCurrencies.containsKey(meta.key) &&
           overviewCurrencies[meta.key] != null) {
-        addIfPresent(meta, value: overviewCurrencies[meta.key]);
+        addIfPresent(
+          meta,
+          value: overviewCurrencies[meta.key],
+          deltaYesterday: deltaVal,
+        );
         continue;
       }
       if (meta.key == 'ap' && overviewCurrencies['action_point'] != null) {
-        addIfPresent(meta, value: overviewCurrencies['action_point']);
+        addIfPresent(
+          meta,
+          value: overviewCurrencies['action_point'],
+          deltaYesterday: deltaVal,
+        );
         continue;
       }
-      // Fallback to raw live OCR payload keys.
-      switch (meta.key) {
-        case 'jade':
-          addIfPresent(meta, value: liveAssets['jade']);
-        case 'ap':
-          if (liveAssets['ap'] != null) {
-            addIfPresent(meta, value: liveAssets['ap']);
-          } else if (liveAssets['ap_text'] != null) {
-            addIfPresent(
-              meta,
-              value: null,
-              approx: true,
-              text: liveAssets['ap_text'].toString(),
-            );
-          }
-        case 'coin':
-          if (liveAssets['coin_text'] != null) {
-            addIfPresent(
-              meta,
-              value: null,
-              approx: true,
-              text: liveAssets['coin_text'].toString(),
-            );
-          }
-        case 'mystery_amulet':
-          addIfPresent(meta, value: liveAssets['ofuda']);
-        default:
-          addIfPresent(meta, value: liveAssets[meta.key]);
+      if (liveCurrencies[meta.key] != null) {
+        addIfPresent(
+          meta,
+          value: liveCurrencies[meta.key],
+          deltaYesterday: deltaVal,
+        );
+        continue;
       }
+      if (meta.key == 'mystery_amulet' && liveAssets['ofuda'] != null) {
+        addIfPresent(
+          meta,
+          value: liveAssets['ofuda'],
+          deltaYesterday: deltaVal,
+        );
+        continue;
+      }
+      addIfPresent(
+        meta,
+        value: liveAssets[meta.key],
+        deltaYesterday: deltaVal,
+      );
     }
 
-    // Determine readable source label.
     final rawSrc =
         _nonEmpty(overviewAssets['currencies_source']) ??
         _nonEmpty(state['last_source']) ??
@@ -226,8 +255,8 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
     final String sourceLabel;
     if (entries.isEmpty) {
       sourceLabel = '暂无数据';
-    } else if (rawSrc == 'oas-ui') {
-      sourceLabel = 'OCR 实时';
+    } else if (rawSrc == 'paz-live') {
+      sourceLabel = '直连实时';
     } else if (rawSrc.contains('snapshot') || rawSrc.contains('paz')) {
       sourceLabel = '快照数据';
     } else {
@@ -239,6 +268,7 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
       _profile = profile;
       _capturedAt = capturedAt;
       _sourceLabel = sourceLabel;
+      _deltaBaselineLabel = deltaBaselineLabel;
       _entries = entries;
       _realmCards = _asMap(overviewAssets['realm_cards']);
       _soulAssets = overviewAssets['total'] != null
@@ -247,18 +277,18 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
     });
   }
 
-  Future<void> _runOcrRead() async {
-    if (_ocrRunning) {
+  Future<void> _runLiveRead() async {
+    if (_reading) {
       return;
     }
     final config = widget.scriptName.trim();
     setState(() {
-      _ocrRunning = true;
-      _statusMessage = '正在连接模拟器并识别庭院/商店，请稍候…';
+      _reading = true;
+      _statusMessage = '正在直连游戏进程读取资源，请稍候…';
       _statusIsError = false;
     });
     try {
-      final res = await _api.triggerWorkbenchOcrRead(
+      final res = await _api.triggerWorkbenchLiveRead(
         config: config,
         serial: _serial,
       );
@@ -269,8 +299,8 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
       final err = _nonEmpty(res['error']);
       setState(() {
         _statusMessage = ok
-            ? 'OCR 读取完成（${_formatShortTime(_nonEmpty(res['captured_at']) ?? '')}）'
-            : (err ?? '读取未完成（${res['status'] ?? 'partial'}）');
+            ? '直连读取完成（${_formatShortTime(_nonEmpty(res['captured_at']) ?? '')}）'
+            : (err ?? '直连读取未完成');
         _statusIsError = !ok;
       });
       await _loadData(silent: true);
@@ -279,18 +309,18 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
         return;
       }
       setState(() {
-        _statusMessage = 'OCR 请求失败：$e';
+        _statusMessage = '直连读取请求失败：$e';
         _statusIsError = true;
       });
     } finally {
       if (mounted) {
-        setState(() => _ocrRunning = false);
+        setState(() => _reading = false);
       }
     }
   }
 
   Future<void> _openWebWorkbench() async {
-    final uri = _api.buildWorkbenchUiUri(fragment: 'snapshot-sec');
+    final uri = _api.buildWorkbenchUiUri(fragment: 'asset-sec');
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched && mounted) {
       setState(() {
@@ -353,6 +383,11 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
       if (_profile.isNotEmpty) _profile,
       if (_serial.isNotEmpty) _serial,
     ];
+    final timeLineParts = <String>[
+      if (_capturedAt.isNotEmpty) '更新于 ${_capturedAt.replaceFirst('T', ' ')}',
+      if (_deltaBaselineLabel.isNotEmpty) '$_deltaBaselineLabel增减'
+      else if (_entries.isNotEmpty) '今日首记（明日显示昨日增减）',
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -395,19 +430,19 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             FilledButton.tonalIcon(
-              onPressed: _ocrRunning ? null : _runOcrRead,
+              onPressed: _reading ? null : _runLiveRead,
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 visualDensity: VisualDensity.compact,
               ),
-              icon: _ocrRunning
+              icon: _reading
                   ? const SizedBox(
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.document_scanner_rounded, size: 16),
-              label: const Text('OCR 读取'),
+                  : const Icon(Icons.bolt_rounded, size: 16),
+              label: const Text('直连读取'),
             ),
             OutlinedButton.icon(
               onPressed: _loading ? null : () => _loadData(),
@@ -429,10 +464,10 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
             ),
           ],
         ),
-        if (_capturedAt.isNotEmpty) ...[
+        if (timeLineParts.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(
-            '更新于 ${_capturedAt.replaceFirst('T', ' ')}',
+            timeLineParts.join(' · '),
             style: textTheme.labelSmall?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
@@ -462,7 +497,7 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
             ),
             const SizedBox(height: 6),
             Text(
-              '启动模拟器并停在游戏庭院后点击上方「OCR 读取」，\n或点「工作台/导入」上传离线快照 JSON。',
+              '打开游戏（MuMu 模拟器或 PC 桌面端）进入庭院后点击上方「直连读取」，\n或点「工作台/导入」上传离线快照 JSON。',
               style: textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -480,7 +515,13 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_entries.isNotEmpty) ...[
-            _buildSectionTitle('货币与资源', textTheme, colorScheme),
+            _buildSectionTitle(
+              _deltaBaselineLabel.isNotEmpty
+                  ? '货币与资源（$_deltaBaselineLabel）'
+                  : '货币与资源',
+              textTheme,
+              colorScheme,
+            ),
             const SizedBox(height: 6),
             LayoutBuilder(
               builder: (context, constraints) {
@@ -554,12 +595,59 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
     );
   }
 
+  Widget? _buildDeltaWidget(
+    int? delta,
+    ColorScheme colorScheme,
+    TextTheme textTheme,
+  ) {
+    if (delta == null) {
+      return null;
+    }
+    if (delta == 0) {
+      return Text(
+        '0',
+        style: textTheme.labelSmall?.copyWith(
+          color: colorScheme.onSurfaceVariant,
+          fontSize: 11,
+        ),
+      );
+    }
+    final isUp = delta > 0;
+    final color = isUp ? _kDeltaUpColor : _kDeltaDownColor;
+    final formatted = _kIntFormat.format(delta.abs());
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          isUp ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+          size: 12,
+          color: color,
+        ),
+        const SizedBox(width: 2),
+        Flexible(
+          child: Text(
+            formatted,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildResourceCard(
     _ResourceEntry entry,
     ColorScheme colorScheme,
     TextTheme textTheme,
   ) {
     final iconUrl = _api.workbenchIconUrl(entry.meta.key);
+    final deltaWidget =
+        _buildDeltaWidget(entry.deltaYesterday, colorScheme, textTheme);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
@@ -595,29 +683,13 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        entry.meta.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.labelSmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    if (entry.approx) ...[
-                      const SizedBox(width: 4),
-                      Text(
-                        '约',
-                        style: textTheme.labelSmall?.copyWith(
-                          color: colorScheme.tertiary,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ],
-                  ],
+                Text(
+                  entry.meta.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 Text(
                   entry.displayValue,
@@ -627,6 +699,10 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (deltaWidget != null) ...[
+                  const SizedBox(height: 1),
+                  deltaWidget,
+                ],
               ],
             ),
           ),
@@ -796,6 +872,28 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
     return const <String, dynamic>{};
   }
 
+  Map<String, dynamic> _pickNonEmptyMap(List<Map<String, dynamic>> candidates) {
+    for (final m in candidates) {
+      if (m.isNotEmpty) {
+        return m;
+      }
+    }
+    return const <String, dynamic>{};
+  }
+
+  int? _toInt(dynamic value) {
+    if (value is int) {
+      return value;
+    }
+    if (value is num) {
+      return value.toInt();
+    }
+    if (value is String) {
+      return int.tryParse(value.trim());
+    }
+    return null;
+  }
+
   String? _nonEmpty(dynamic value) {
     final text = value?.toString().trim() ?? '';
     return text.isEmpty ? null : text;
@@ -813,12 +911,10 @@ class _ResourceEntry {
   const _ResourceEntry({
     required this.meta,
     required this.displayValue,
-    required this.approx,
-    this.updatedAt,
+    this.deltaYesterday,
   });
 
   final _ResourceMeta meta;
   final String displayValue;
-  final bool approx;
-  final String? updatedAt;
+  final int? deltaYesterday;
 }
