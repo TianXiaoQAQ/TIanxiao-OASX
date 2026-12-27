@@ -48,12 +48,6 @@ const List<_ResourceGroup> _kPrimaryGroups = [
       Icons.local_activity_rounded,
       Color(0xFFC05621),
     ),
-    _ResourceMeta(
-      'guild_medal',
-      '阴阳寮勋章',
-      Icons.workspace_premium_rounded,
-      Color(0xFFEA580C),
-    ),
   ]),
   _ResourceGroup(
     'cards',
