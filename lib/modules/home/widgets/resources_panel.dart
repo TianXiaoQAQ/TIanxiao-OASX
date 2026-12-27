@@ -106,8 +106,9 @@ const List<_ResourceMeta> _kExtraResources = [
   _ResourceMeta('gold_ofuda', '金御札', Icons.card_giftcard_rounded, Color(0xFFB45309)),
 ];
 
-const List<int> _kAutoRefreshOptions = [0, 10, 30, 60];
-const String _kPrefAutoRefreshMinutes = 'resources_panel_auto_refresh_min';
+const List<int> _kAutoRefreshOptions = [0, 1440];
+const int _kDefaultAutoRefreshMinutes = 1440;
+const String _kPrefAutoRefreshMinutes = 'resources_panel_auto_refresh_min_v2';
 const String _kPrefExtrasExpanded = 'resources_panel_extras_expanded';
 const String _kPrefGroupExpandedPrefix = 'resources_panel_group_expanded_';
 
@@ -146,7 +147,7 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
 
   Timer? _autoRefreshTimer;
   Timer? _countdownTimer;
-  int _autoRefreshMinutes = 0;
+  int _autoRefreshMinutes = _kDefaultAutoRefreshMinutes;
   bool _extrasExpanded = false;
   final Map<String, bool> _groupExpanded = <String, bool>{};
 
@@ -210,7 +211,21 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
     if (raw is int && _kAutoRefreshOptions.contains(raw)) {
       return raw;
     }
-    return 0;
+    return _kDefaultAutoRefreshMinutes;
+  }
+
+  String _formatAutoRefreshText(int minutes, {bool shortLabel = false}) {
+    if (minutes <= 0) {
+      return shortLabel ? '手动' : '关闭自动读取';
+    }
+    if (minutes == 1440) {
+      return shortLabel ? '自动 24h' : '每 24 小时';
+    }
+    if (minutes % 60 == 0) {
+      final hours = minutes ~/ 60;
+      return shortLabel ? '自动 ${hours}h' : '每 $hours 小时';
+    }
+    return shortLabel ? '自动 ${minutes}m' : '每 $minutes 分钟';
   }
 
   void _setAutoRefreshMinutes(int minutes) {
@@ -221,7 +236,7 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
     _storage.write(_kPrefAutoRefreshMinutes, minutes);
     _restartAutoRefreshTimer();
     if (minutes > 0) {
-      _showStatus('已开启每 $minutes 分钟自动读取');
+      _showStatus('已开启${_formatAutoRefreshText(minutes)}自动读取');
     } else {
       _showStatus('已关闭自动读取');
     }
@@ -885,7 +900,7 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
                             size: 16,
                           ),
                           const SizedBox(width: 8),
-                          Text(min == 0 ? '关闭自动读取' : '每 $min 分钟'),
+                          Text(_formatAutoRefreshText(min)),
                         ],
                       ),
                     ),
@@ -911,9 +926,10 @@ class _ResourcesPanelState extends State<ResourcesPanel> {
                     ),
                     const SizedBox(width: 3),
                     Text(
-                      _autoRefreshMinutes == 0
-                          ? '手动'
-                          : '自动 ${_autoRefreshMinutes}m',
+                      _formatAutoRefreshText(
+                        _autoRefreshMinutes,
+                        shortLabel: true,
+                      ),
                       style: textTheme.labelSmall?.copyWith(
                         fontSize: 10.5,
                         color: _autoRefreshMinutes > 0
