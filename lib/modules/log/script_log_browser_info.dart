@@ -27,8 +27,19 @@ extension ScriptLogBrowserInfoX on ScriptLogBrowserController {
         return;
       }
       infoLoading.value = false;
-      infoError.value = error.toString();
-      streamStatus.value = ScriptLogStreamStatus.error;
+      final errText = error.toString();
+      if (errText.contains('404')) {
+        // 半闭源/旧版后端无 /logs/* 接口，自动切换为 WebSocket 实时纯文本日志模式
+        wsFallbackMode = true;
+        reachedStart = true;
+        olderCursor = null;
+        infoError.value = '';
+        streamStatus.value = ScriptLogStreamStatus.connected;
+        syncBottomAfterFrame();
+      } else {
+        infoError.value = errText;
+        streamStatus.value = ScriptLogStreamStatus.error;
+      }
     } finally {
       if (_infoLoadRequestId == requestId) {
         _infoLoadRequestId = 0;
@@ -38,6 +49,9 @@ extension ScriptLogBrowserInfoX on ScriptLogBrowserController {
 
   /// Loads older lines before the current first line.
   Future<void> prefetchOlder() async {
+    if (wsFallbackMode) {
+      return;
+    }
     final cursor = olderCursor;
     if (cursor == null || cursor.isEmpty || reachedStart) {
       return;
@@ -80,6 +94,10 @@ extension ScriptLogBrowserInfoX on ScriptLogBrowserController {
 
   /// Starts the live stream without replacing the current visible window.
   Future<void> resumeLiveStream() async {
+    if (wsFallbackMode) {
+      streamStatus.value = ScriptLogStreamStatus.connected;
+      return;
+    }
     final requestId = ++revision;
     await stopStream();
     unawaited(startStream(requestId));

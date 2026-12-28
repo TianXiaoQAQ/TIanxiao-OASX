@@ -5,8 +5,17 @@ extension ApiClientStatisticsX on ApiClient {
     String scriptName,
   ) async {
     final path = '/stats/${Uri.encodeComponent(scriptName)}/dates';
-    final res = await request(() => get(path));
+    final res = await request(
+      () => get(
+        path,
+        options: Options(extra: const {'silent_404': true}),
+      ),
+      onError: (_, _) {},
+    );
     if (!res.isSuccess || res.data is! Map) {
+      if (res.code == 404) {
+        throw Exception('当前后端未提供 /stats 统计接口');
+      }
       throw Exception(res.error ?? 'Invalid statistics dates response');
     }
     return ScriptStatisticsDateList.fromJson(
@@ -19,8 +28,17 @@ extension ApiClientStatisticsX on ApiClient {
     String dateKey,
   ) async {
     final path = '/stats/${Uri.encodeComponent(scriptName)}?date=$dateKey';
-    final res = await request(() => get(path));
+    final res = await request(
+      () => get(
+        path,
+        options: Options(extra: const {'silent_404': true}),
+      ),
+      onError: (_, _) {},
+    );
     if (!res.isSuccess || res.data is! Map) {
+      if (res.code == 404) {
+        throw Exception('当前后端未提供 /stats 统计接口');
+      }
       throw Exception(res.error ?? 'Invalid statistics day response');
     }
     return parseScriptStatisticsDayAsync(

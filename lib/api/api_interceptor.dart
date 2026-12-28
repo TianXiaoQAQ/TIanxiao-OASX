@@ -65,19 +65,23 @@ class ApiInterceptor extends Interceptor {
     } else if (data != null && data.toString().trim().isNotEmpty) {
       msg = data.toString();
     }
-    switch (code) {
-      case 403:
-        break;
-      case 404:
-        showNetErrCodeSnackBar(I18n.networkNotFound.tr, code);
-        break;
-      case 500:
-      case 400:
-        showErrSnackBar(I18n.networkServerError.tr, code, msg);
-        break;
-      default:
-        showNetErrCodeSnackBar(msg, code);
-        break;
+    final silent404 =
+        code == 404 && err.requestOptions.extra['silent_404'] == true;
+    if (!silent404) {
+      switch (code) {
+        case 403:
+          break;
+        case 404:
+          showNetErrCodeSnackBar(I18n.networkNotFound.tr, code);
+          break;
+        case 500:
+        case 400:
+          showErrSnackBar(I18n.networkServerError.tr, code, msg);
+          break;
+        default:
+          showNetErrCodeSnackBar(msg, code);
+          break;
+      }
     }
     err.response?.data = {'code': code, 'error': msg, 'data': ''};
     handler.resolve(err.response!);

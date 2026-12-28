@@ -22,15 +22,28 @@ extension ScriptServiceWsX on ScriptService {
     await wsService.send(name, 'start');
   }
 
+  void _forwardWsLog(String message, String name) {
+    if (Get.isRegistered<ScriptLogBrowserController>(tag: name)) {
+      Get.find<ScriptLogBrowserController>(tag: name).appendWsLogLine(message);
+    }
+  }
+
   void wsListener(dynamic message, String name) {
     if (message is! String) {
       printError(info: 'Websocket push data is not of type string and map');
       return;
     }
     if (!message.startsWith('{') || !message.endsWith('}')) {
+      _forwardWsLog(message, name);
       return;
     }
-    final data = jsonDecode(message) as Map<String, dynamic>;
+    Map<String, dynamic> data;
+    try {
+      data = jsonDecode(message) as Map<String, dynamic>;
+    } catch (_) {
+      _forwardWsLog(message, name);
+      return;
+    }
     if (data.containsKey('state')) {
       scriptModelMap[name]!.update(state: ScriptState.getState(data['state']));
       return;

@@ -41,7 +41,13 @@ extension ScriptLogBrowserErrorsX on ScriptLogBrowserController {
       }
     } catch (error) {
       if (isErrorListLoadActive(requestId)) {
-        errorMessage.value = error.toString();
+        final errText = error.toString();
+        if (errText.contains('404')) {
+          stopErrorListAutoRefresh();
+          errorMessage.value = '当前后端未提供错误日志列表接口';
+        } else {
+          errorMessage.value = errText;
+        }
       }
     } finally {
       if (isErrorListLoadActive(requestId)) {

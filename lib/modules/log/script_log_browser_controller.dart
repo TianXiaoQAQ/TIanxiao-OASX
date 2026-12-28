@@ -178,11 +178,66 @@ class ScriptLogBrowserController extends GetxController {
   /// Whether info view should reload the latest window when re-entered.
   bool _shouldRefreshLatestOnInfoResume = false;
 
+  /// Whether the backend lacks /logs/* APIs and logs come from WebSocket text.
+  bool wsFallbackMode = false;
+
+  /// Monotonic line sequence used for WebSocket fallback log entries.
+  int _wsLogLineSeq = 0;
+
   /// Maximum lines retained in the current visible info window.
   int retainedLogLineLimit = kAutoScrollLogWindowLineLimit;
 
   /// Returns whether info view should reload latest logs on the next activate.
   bool get shouldRefreshLatestOnInfoResume => _shouldRefreshLatestOnInfoResume;
+
+  /// Appends plain-text log message received over WebSocket fallback.
+  void appendWsLogLine(String rawText) {
+    final normalized = rawText.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    final parts = normalized.split('\n');
+    final freshLines = <ScriptLogLine>[];
+    for (final part in parts) {
+      if (part.isEmpty) {
+        continue;
+      }
+      final seq = ++_wsLogLineSeq;
+      freshLines.add(
+        ScriptLogLine(
+          fileName: 'ws',
+          lineNo: seq,
+          offset: seq,
+          byteLength: part.length,
+          text: part,
+          lineTruncated: false,
+        ),
+      );
+    }
+    if (freshLines.isEmpty) {
+      return;
+    }
+    wsFallbackMode = true;
+    infoError.value = '';
+    streamStatus.value = ScriptLogStreamStatus.connected;
+    lines.addAll(freshLines);
+    _lineKeys.addAll(freshLines.map((line) => line.key));
+    for (final line in freshLines) {
+      final score = _scoreScriptLogLineWidth(line.text);
+      if (score > maxLineWidthScore) {
+        maxLineWidthScore = score;
+      }
+    }
+    if (lines.length > retainedLogLineLimit) {
+      final removeCount = lines.length - retainedLogLineLimit;
+      final removed = lines.take(removeCount).toList();
+      lines.removeRange(0, removeCount);
+      for (final item in removed) {
+        _lineKeys.remove(item.key);
+      }
+    }
+    reachedStart = true;
+    if (autoScroll.value) {
+      syncBottomAfterFrame();
+    }
+  }
 
   @override
   void onClose() {

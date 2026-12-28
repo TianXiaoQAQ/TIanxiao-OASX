@@ -20,9 +20,16 @@ extension ApiClientLogsX on ApiClient {
       () => get(
         '/logs/${Uri.encodeComponent(scriptName)}',
         queryParameters: query,
-        options: _noCacheOptions(),
+        options: _noCacheOptions(silent404: true),
       ),
+      onError: (_, _) {},
     );
+    if (!res.isSuccess || res.data is! Map) {
+      if (res.code == 404) {
+        throw Exception('HTTP 404: /logs endpoint not supported');
+      }
+      throw Exception(res.error ?? 'Invalid log window response');
+    }
     return ScriptLogWindow.fromJson(_jsonMap(res.data));
   }
 
@@ -77,9 +84,16 @@ extension ApiClientLogsX on ApiClient {
       () => get(
         '/logs/errors',
         queryParameters: query,
-        options: _noCacheOptions(),
+        options: _noCacheOptions(silent404: true),
       ),
+      onError: (_, _) {},
     );
+    if (!res.isSuccess || res.data is! Map) {
+      if (res.code == 404) {
+        throw Exception('HTTP 404: /logs/errors endpoint not supported');
+      }
+      throw Exception(res.error ?? 'Invalid error logs response');
+    }
     return ScriptErrorLogList.fromJson(_jsonMap(res.data));
   }
 
@@ -92,9 +106,16 @@ extension ApiClientLogsX on ApiClient {
       () => get(
         '/logs/errors/${Uri.encodeComponent(errorId)}',
         queryParameters: {'log_limit_bytes': logLimitBytes},
-        options: _noCacheOptions(),
+        options: _noCacheOptions(silent404: true),
       ),
+      onError: (_, _) {},
     );
+    if (!res.isSuccess || res.data is! Map) {
+      if (res.code == 404) {
+        throw Exception('HTTP 404: /logs/errors detail not supported');
+      }
+      throw Exception(res.error ?? 'Invalid error log detail response');
+    }
     return ScriptErrorLogDetail.fromJson(_jsonMap(res.data));
   }
 
@@ -133,10 +154,14 @@ extension ApiClientLogsX on ApiClient {
         .toString();
   }
 
-  Options _noCacheOptions({ResponseType? responseType}) {
+  Options _noCacheOptions({ResponseType? responseType, bool silent404 = false}) {
     final cacheOptions = _cacheOptions.copyWith(policy: CachePolicy.noCache);
+    final extra = <String, dynamic>{
+      ...cacheOptions.toExtra(),
+      if (silent404) 'silent_404': true,
+    };
     return Options(
-      extra: cacheOptions.toExtra(),
+      extra: extra,
       headers: const {'Cache-Control': 'no-cache', 'Pragma': 'no-cache'},
       responseType: responseType,
     );
